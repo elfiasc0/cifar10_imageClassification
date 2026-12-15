@@ -7,6 +7,7 @@ from PIL import Image
 from torchvision import transforms
 
 from train import CLASSES, make_model
+from preprocess import prepare_image
 
 
 def main():
@@ -20,7 +21,7 @@ def main():
     model.load_state_dict(checkpoint["model"])
     model.eval()
     preprocess = transforms.Compose([
-        transforms.Resize((32, 32)), transforms.ToTensor(),
+        transforms.ToTensor(),
         transforms.Normalize(checkpoint.get("mean", (0.4914, 0.4822, 0.4465)),
                              checkpoint.get("std", (0.2470, 0.2435, 0.2616))),
     ])
@@ -28,14 +29,14 @@ def main():
     def predict(image: Image.Image):
         if image is None:
             return {}
-        x = preprocess(image.convert("RGB")).unsqueeze(0).to(device)
+        x = preprocess(prepare_image(image)).unsqueeze(0).to(device)
         with torch.no_grad():
             probs = model(x).softmax(1)[0].cpu().tolist()
         return {name: probs[i] for i, name in enumerate(CLASSES)}
 
     gr.Interface(predict, gr.Image(type="pil"), gr.Label(num_top_classes=3),
                  title="CIFAR-10 image classifier",
-                 description="Upload a 32×32-style object image. The model predicts one of CIFAR-10's 10 classes.").launch(share=True)
+                 description="Photos are padded to a square and shrunk to 32×32. The model predicts one of CIFAR-10's 10 classes.").launch(share=True)
 
 
 if __name__ == "__main__":

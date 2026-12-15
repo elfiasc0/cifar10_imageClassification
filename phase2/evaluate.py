@@ -11,10 +11,11 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
 from datasets import load_dataset
-from PIL import Image, ImageOps
+from PIL import Image
 from torchvision import transforms
 
 from train import CLASSES, HFCIFAR10, make_model
+from preprocess import prepare_image
 
 
 class OwnPhotos(Dataset):
@@ -35,9 +36,8 @@ class OwnPhotos(Dataset):
 
     def __getitem__(self, index):
         path, label = self.samples[index]
-        # Fix phone rotation, then center-crop to a square and shrink to 32x32.
-        image = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
-        image = ImageOps.fit(image, (32, 32), Image.Resampling.LANCZOS)
+        # Pad to a square and shrink to 32x32 (see preprocess.py).
+        image = prepare_image(Image.open(path))
         return self.transform(image), label
 
 
