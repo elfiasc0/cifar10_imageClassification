@@ -86,11 +86,13 @@ def main():
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--lr", type=float, default=0.001)
+    parser.add_argument("--weight-decay", type=float, default=0.0)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--data-dir", default="data")
     parser.add_argument("--output-dir", default="runs")
     parser.add_argument("--sanity", action="store_true", help="repeat one training batch to check the training loop")
     parser.add_argument("--sanity-steps", type=int, default=200)
+    parser.add_argument("--scheduler", choices=("none", "cosine"), default="none")
     args = parser.parse_args()
 
     random.seed(args.seed)
@@ -123,7 +125,10 @@ def main():
     train_loader = DataLoader(train_subset, batch_size=args.batch_size, shuffle=True, num_workers=2)
     val_loader = DataLoader(val_subset, batch_size=args.batch_size, shuffle=False, num_workers=2)
     model = make_model(args.model).to(device)
-    optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
+    optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+    scheduler = None
+    if args.scheduler == "cosine":
+      scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs)
     criterion = nn.CrossEntropyLoss()
     best_val = 0.0
 
@@ -192,6 +197,9 @@ def main():
                 torch.save({"model": model.state_dict(), "model_name": args.model, "classes": CLASSES,
                             "mean": MEAN, "std": STD, "epoch": epoch, "val_accuracy": val_acc},
                            run_dir / "best.pt")
+            writer.add_scalar("lr", optimizer.param_groups[0]["lr"], epoch)
+            if scheduler:
+              scheduler.step()
     writer.close()
     print(f"Best validation accuracy: {best_val:.4f}; run files: {run_dir}")
 
