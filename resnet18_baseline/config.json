@@ -1,0 +1,26 @@
+{
+  "model": "resnet18",
+  "epochs": 20,
+  "batch_size": 128,
+  "lr": 0.001,
+  "weight_decay": 0.0,
+  "seed": 42,
+  "data_dir": "data",
+  "output_dir": "runs",
+  "sanity": false,
+  "sanity_steps": 200,
+  "scheduler": "none",
+  "device": "cuda",
+  "classes": [
+    "airplane",
+    "automobile",
+    "bird",
+    "cat",
+    "deer",
+    "dog",
+    "frog",
+    "horse",
+    "ship",
+    "truck"
+  ]
+}

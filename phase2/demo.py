@@ -28,13 +28,17 @@ def main():
 
     def predict(image: Image.Image):
         if image is None:
-            return {}
-        x = preprocess(prepare_image(image)).unsqueeze(0).to(device)
+            return None, {}
+        small = prepare_image(image)
+        x = preprocess(small).unsqueeze(0).to(device)
         with torch.no_grad():
             probs = model(x).softmax(1)[0].cpu().tolist()
-        return {name: probs[i] for i, name in enumerate(CLASSES)}
+        # Enlarge with nearest-neighbour so the 32x32 pixels stay visible on screen.
+        preview = small.resize((256, 256), Image.Resampling.NEAREST)
+        return preview, {name: probs[i] for i, name in enumerate(CLASSES)}
 
-    gr.Interface(predict, gr.Image(type="pil"), gr.Label(num_top_classes=3),
+    gr.Interface(predict, gr.Image(type="pil"),
+                 [gr.Image(label="What the model sees (32×32, enlarged)"), gr.Label(num_top_classes=3)],
                  title="CIFAR-10 image classifier",
                  description="Photos are padded to a square and shrunk to 32×32. The model predicts one of CIFAR-10's 10 classes.").launch(share=True)
 
